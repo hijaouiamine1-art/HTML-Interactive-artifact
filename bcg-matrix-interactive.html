@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BCG Growth-Share Matrix</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;0,9..40,900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --core-purple:#612FE9;
+  --light-purple:#8D68EF;
+  --lighter-purple:#B8A2F5;
+  --almost-black:#000414;
+  --off-white:#F8F8F8;
+  --periwinkle:#566A8C;
+  --cool-gray:#A6B4C8;
+  --powder-gray:#D9E4F0;
+  --ascend-blue:#009CFF;
+  --emerald-green:#00A389;
+  --vivid-magenta:#C760D7;
+  --forest-green:#28A745;
+  --amber-yellow:#FFC107;
+  --crimson-red:#DC3545;
+}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--almost-black);
+  color:#fff;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:24px 16px;
+  overflow-x:hidden;
+}
+h1{
+  font-size:28px;font-weight:900;letter-spacing:-0.5px;
+  background:linear-gradient(135deg,#fff 40%,var(--lighter-purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:4px;
+}
+.subtitle{font-size:14px;color:var(--cool-gray);margin-bottom:20px;font-weight:400;}
+.app-container{
+  width:100%;max-width:900px;display:flex;flex-direction:column;gap:16px;
+}
+.matrix-wrapper{
+  position:relative;
+  background:linear-gradient(145deg,rgba(97,47,233,.06),rgba(0,4,20,.6));
+  border:1px solid rgba(97,47,233,.2);
+  border-radius:16px;
+  padding:48px 56px 56px 68px;
+  aspect-ratio:4/3;
+  max-height:560px;
+  overflow:visible;
+}
+.axis-label{
+  position:absolute;font-size:11px;font-weight:500;color:var(--cool-gray);
+  text-transform:uppercase;letter-spacing:1.5px;
+}
+.axis-label.y{
+  left:10px;top:50%;transform:rotate(-90deg) translateX(-50%);transform-origin:left center;
+  white-space:nowrap;
+}
+.axis-label.x{bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap;}
+.axis-tick{position:absolute;font-size:10px;color:var(--periwinkle);font-weight:400;}
+.axis-tick.y-high{left:28px;top:48px;}
+.axis-tick.y-low{left:28px;bottom:56px;}
+.axis-tick.x-high{left:68px;bottom:28px;}
+.axis-tick.x-low{right:56px;bottom:28px;}
+.quadrant-grid{
+  position:absolute;
+  top:48px;left:68px;right:56px;bottom:56px;
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+  gap:0;
+}
+.quadrant{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border:1px solid rgba(97,47,233,.12);
+  position:relative;transition:background .3s;
+}
+.quadrant:hover{background:rgba(97,47,233,.04);}
+.q-icon{font-size:28px;margin-bottom:6px;opacity:.7;}
+.q-label{font-size:13px;font-weight:700;color:rgba(255,255,255,.7);letter-spacing:.3px;}
+.q-sub{font-size:10px;color:var(--periwinkle);margin-top:2px;font-weight:400;}
+.q-stars{border-bottom:none;border-right:none;}
+.q-question{border-bottom:none;border-left:none;}
+.q-cash{border-top:none;border-right:none;}
+.q-dogs{border-top:none;border-left:none;}
+
+.bubble-layer{
+  position:absolute;top:48px;left:68px;right:56px;bottom:56px;
+  pointer-events:none;z-index:10;
+}
+.bubble{
+  position:absolute;border-radius:50%;cursor:grab;pointer-events:all;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;font-size:10px;font-weight:700;color:#fff;
+  transition:box-shadow .2s,transform .15s;
+  user-select:none;
+  border:2px solid rgba(255,255,255,.25);
+  backdrop-filter:blur(2px);
+  text-shadow:0 1px 3px rgba(0,0,0,.5);
+  line-height:1.15;
+  padding:4px;
+}
+.bubble:hover{box-shadow:0 0 24px rgba(97,47,233,.5);transform:scale(1.08);z-index:100!important;}
+.bubble.dragging{cursor:grabbing;opacity:.85;transform:scale(1.12);z-index:200!important;box-shadow:0 0 32px rgba(97,47,233,.6);}
+
+.controls{
+  display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;
+}
+.panel{
+  flex:1;min-width:260px;
+  background:rgba(97,47,233,.06);
+  border:1px solid rgba(97,47,233,.15);
+  border-radius:12px;padding:16px;
+}
+.panel-title{font-size:12px;font-weight:700;color:var(--lighter-purple);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+.form-row{display:flex;gap:8px;margin-bottom:8px;align-items:center;}
+.form-row input[type=text],.form-row input[type=number]{
+  flex:1;background:rgba(0,4,20,.6);border:1px solid rgba(97,47,233,.2);
+  border-radius:8px;padding:8px 10px;color:#fff;font-family:'DM Sans',sans-serif;
+  font-size:13px;outline:none;transition:border-color .2s;
+}
+.form-row input:focus{border-color:var(--core-purple);}
+.form-row input::placeholder{color:var(--periwinkle);}
+.btn{
+  background:var(--core-purple);color:#fff;border:none;border-radius:8px;
+  padding:8px 16px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;
+  cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.btn:hover{background:var(--light-purple);transform:translateY(-1px);}
+.btn:active{transform:scale(.97);}
+.btn.secondary{background:transparent;border:1px solid rgba(97,47,233,.3);color:var(--lighter-purple);}
+.btn.secondary:hover{background:rgba(97,47,233,.1);border-color:var(--core-purple);}
+.btn.danger{background:rgba(220,53,69,.15);color:var(--crimson-red);border:1px solid rgba(220,53,69,.2);}
+.btn.danger:hover{background:rgba(220,53,69,.25);}
+
+.bu-list{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;}
+.bu-item{
+  display:flex;align-items:center;gap:8px;padding:6px 10px;
+  background:rgba(0,4,20,.4);border-radius:8px;font-size:12px;
+  border:1px solid rgba(97,47,233,.08);transition:background .2s;
+}
+.bu-item:hover{background:rgba(97,47,233,.08);}
+.bu-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+.bu-name{flex:1;font-weight:500;color:#fff;}
+.bu-meta{color:var(--cool-gray);font-size:11px;white-space:nowrap;}
+.bu-remove{
+  width:20px;height:20px;border-radius:50%;border:none;
+  background:rgba(220,53,69,.15);color:var(--crimson-red);
+  cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;
+  transition:background .2s;flex-shrink:0;
+}
+.bu-remove:hover{background:rgba(220,53,69,.3);}
+
+.detail-panel{
+  position:absolute;z-index:300;
+  background:var(--almost-black);
+  border:1px solid rgba(97,47,233,.3);
+  border-radius:12px;padding:16px;
+  min-width:220px;box-shadow:0 12px 40px rgba(0,0,0,.6);
+  pointer-events:all;
+}
+.detail-panel .dp-name{font-size:15px;font-weight:700;margin-bottom:2px;}
+.detail-panel .dp-quad{font-size:11px;color:var(--cool-gray);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;}
+.detail-panel .dp-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+.detail-panel .dp-label{color:var(--periwinkle);}
+.detail-panel .dp-val{font-weight:600;color:#fff;}
+.detail-panel .dp-rec{
+  margin-top:10px;padding:8px 10px;border-radius:8px;
+  font-size:11px;line-height:1.5;font-weight:500;
+}
+.rec-star{background:rgba(255,193,7,.1);color:var(--amber-yellow);}
+.rec-question{background:rgba(199,96,215,.1);color:var(--vivid-magenta);}
+.rec-cash{background:rgba(0,163,137,.1);color:var(--emerald-green);}
+.rec-dog{background:rgba(220,53,69,.1);color:var(--crimson-red);}
+
+.close-detail{
+  position:absolute;top:8px;right:10px;background:none;border:none;
+  color:var(--cool-gray);font-size:18px;cursor:pointer;
+}
+.close-detail:hover{color:#fff;}
+.legend{
+  display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
+  font-size:11px;color:var(--cool-gray);margin-top:4px;
+}
+.legend span{display:flex;align-items:center;gap:5px;}
+.legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.revenue-hint{font-size:10px;color:var(--periwinkle);text-align:center;margin-top:2px;}
+
+@media(max-width:600px){
+  .matrix-wrapper{padding:36px 40px 44px 52px;}
+  .controls{flex-direction:column;}
+  h1{font-size:22px;}
+}
+</style>
+</head>
+<body>
+
+<h1>BCG Growth-Share Matrix</h1>
+<p class="subtitle">Drag bubbles to reposition · Click for insights · Add your own business units</p>
+
+<div class="app-container">
+  <div class="matrix-wrapper" id="matrixWrapper">
+    <span class="axis-label y">Market growth rate (%)</span>
+    <span class="axis-label x">Relative market share</span>
+    <span class="axis-tick y-high">High</span>
+    <span class="axis-tick y-low">Low</span>
+    <span class="axis-tick x-high">High</span>
+    <span class="axis-tick x-low">Low</span>
+
+    <div class="quadrant-grid">
+      <div class="quadrant q-stars">
+        <div class="q-icon">★</div>
+        <div class="q-label">Stars</div>
+        <div class="q-sub">Invest to maintain lead</div>
+      </div>
+      <div class="quadrant q-question">
+        <div class="q-icon">?</div>
+        <div class="q-label">Question Marks</div>
+        <div class="q-sub">Invest or divest?</div>
+      </div>
+      <div class="quadrant q-cash">
+        <div class="q-icon">$</div>
+        <div class="q-label">Cash Cows</div>
+        <div class="q-sub">Harvest for cash flow</div>
+      </div>
+      <div class="quadrant q-dogs">
+        <div class="q-icon">✕</div>
+        <div class="q-label">Dogs</div>
+        <div class="q-sub">Divest or liquidate</div>
+      </div>
+    </div>
+
+    <div class="bubble-layer" id="bubbleLayer"></div>
+    <div id="detailContainer"></div>
+  </div>
+
+  <div class="legend">
+    <span><span class="legend-dot" style="background:var(--core-purple)"></span> Stars</span>
+    <span><span class="legend-dot" style="background:var(--vivid-magenta)"></span> Question Marks</span>
+    <span><span class="legend-dot" style="background:var(--emerald-green)"></span> Cash Cows</span>
+    <span><span class="legend-dot" style="background:var(--periwinkle)"></span> Dogs</span>
+  </div>
+  <div class="revenue-hint">Bubble size = revenue (drag edges to resize)</div>
+
+  <div class="controls">
+    <div class="panel">
+      <div class="panel-title">Add business unit</div>
+      <div class="form-row">
+        <input type="text" id="buName" placeholder="Unit name" maxlength="20">
+        <input type="number" id="buRevenue" placeholder="Revenue ($M)" min="10" max="5000" style="max-width:120px;">
+      </div>
+      <div class="form-row">
+        <input type="number" id="buGrowth" placeholder="Growth %" min="-10" max="50" step="0.5" style="max-width:100px;">
+        <input type="number" id="buShare" placeholder="Share (0-1)" min="0.01" max="4" step="0.05" style="max-width:100px;">
+        <button class="btn" onclick="addBU()">Add</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Business units</div>
+      <div class="bu-list" id="buList"></div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn secondary" onclick="loadSample()" style="flex:1;">Load sample</button>
+        <button class="btn danger" onclick="clearAll()" style="flex:1;">Clear all</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = {
+  star:'#612FE9',question:'#C760D7',cash:'#00A389',dog:'#566A8C'
+};
+const QUAD_LABELS = {star:'Star',question:'Question Mark',cash:'Cash Cow',dog:'Dog'};
+const RECOMMENDATIONS = {
+  star:'High growth + high share. Invest aggressively to maintain market leadership. These units will become cash cows as growth slows.',
+  question:'High growth + low share. Requires significant investment to gain share. Analyze carefully — invest selectively or divest.',
+  cash:'Low growth + high share. Generates strong cash flow. Harvest profits and reinvest into stars and promising question marks.',
+  dog:'Low growth + low share. Limited strategic value. Consider divesting, repositioning, or winding down to free resources.'
+};
+
+let units = [];
+let idCounter = 0;
+let activeDetail = null;
+let dragState = null;
+
+const SAMPLE = [
+  {name:'Cloud Platform',revenue:1200,growth:28,share:1.8},
+  {name:'Legacy ERP',revenue:2400,growth:3,share:2.2},
+  {name:'Mobile App',revenue:400,growth:35,share:0.4},
+  {name:'Print Services',revenue:300,growth:-2,share:0.3},
+  {name:'AI Analytics',revenue:600,growth:40,share:0.9},
+  {name:'Consulting',revenue:900,growth:8,share:1.5},
+];
+
+function getQuadrant(growth, share) {
+  const highGrowth = growth >= 10;
+  const highShare = share >= 1;
+  if(highGrowth && highShare) return 'star';
+  if(highGrowth && !highShare) return 'question';
+  if(!highGrowth && highShare) return 'cash';
+  return 'dog';
+}
+
+function getBubbleColor(q) { return COLORS[q]; }
+
+function revToSize(revenue) {
+  return Math.max(36, Math.min(90, 28 + Math.sqrt(revenue) * 1.6));
+}
+
+function growthToY(growth) {
+  const clamped = Math.max(-10, Math.min(50, growth));
+  return 1 - (clamped + 10) / 60;
+}
+
+function shareToX(share) {
+  const clamped = Math.max(0, Math.min(4, share));
+  return 1 - clamped / 4;
+}
+
+function posToGrowth(yPct) { return (1 - yPct) * 60 - 10; }
+function posToShare(xPct) { return (1 - xPct) * 4; }
+
+function renderBubbles() {
+  const layer = document.getElementById('bubbleLayer');
+  layer.innerHTML = '';
+  units.forEach(u => {
+    const el = document.createElement('div');
+    el.className = 'bubble';
+    const size = revToSize(u.revenue);
+    const xPct = shareToX(u.share) * 100;
+    const yPct = growthToY(u.growth) * 100;
+    const q = getQuadrant(u.growth, u.share);
+    el.style.cssText = `
+      width:${size}px;height:${size}px;
+      left:calc(${xPct}% - ${size/2}px);
+      top:calc(${yPct}% - ${size/2}px);
+      background:${getBubbleColor(q)};
+      z-index:${Math.round(size)};
+    `;
+    el.textContent = u.name;
+    el.dataset.id = u.id;
+    el.addEventListener('mousedown', startDrag);
+    el.addEventListener('touchstart', startDrag, {passive:false});
+    el.addEventListener('click', (e) => {
+      if(!el._dragged) showDetail(u, el);
+    });
+    layer.appendChild(el);
+  });
+  renderList();
+}
+
+function startDrag(e) {
+  e.preventDefault();
+  const el = e.currentTarget;
+  el._dragged = false;
+  const layer = document.getElementById('bubbleLayer');
+  const rect = layer.getBoundingClientRect();
+  const isTouch = e.type === 'touchstart';
+  const cx = isTouch ? e.touches[0].clientX : e.clientX;
+  const cy = isTouch ? e.touches[0].clientY : e.clientY;
+  const bRect = el.getBoundingClientRect();
+  const offX = cx - bRect.left - bRect.width/2;
+  const offY = cy - bRect.top - bRect.height/2;
+
+  el.classList.add('dragging');
+  closeDetail();
+
+  function onMove(ev) {
+    ev.preventDefault();
+    el._dragged = true;
+    const mx = (ev.type==='touchmove' ? ev.touches[0].clientX : ev.clientX) - offX;
+    const my = (ev.type==='touchmove' ? ev.touches[0].clientY : ev.clientY) - offY;
+    const px = (mx - rect.left) / rect.width;
+    const py = (my - rect.top) / rect.height;
+    const clampX = Math.max(0, Math.min(1, px));
+    const clampY = Math.max(0, Math.min(1, py));
+    const size = parseFloat(el.style.width);
+    el.style.left = `calc(${clampX*100}% - ${size/2}px)`;
+    el.style.top = `calc(${clampY*100}% - ${size/2}px)`;
+
+    const uid = parseInt(el.dataset.id);
+    const unit = units.find(u => u.id === uid);
+    if(unit) {
+      unit.share = posToShare(clampX);
+      unit.growth = posToGrowth(clampY);
+    }
+  }
+
+  function onUp() {
+    el.classList.remove('dragging');
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend', onUp);
+    renderBubbles();
+    setTimeout(() => { el._dragged = false; }, 50);
+  }
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+  document.addEventListener('touchmove', onMove, {passive:false});
+  document.addEventListener('touchend', onUp);
+}
+
+function showDetail(unit, bubbleEl) {
+  closeDetail();
+  const container = document.getElementById('detailContainer');
+  const wrapper = document.getElementById('matrixWrapper');
+  const wRect = wrapper.getBoundingClientRect();
+  const bRect = bubbleEl.getBoundingClientRect();
+  const q = getQuadrant(unit.growth, unit.share);
+
+  const panel = document.createElement('div');
+  panel.className = 'detail-panel';
+  panel.innerHTML = `
+    <button class="close-detail" onclick="closeDetail()">×</button>
+    <div class="dp-name" style="color:${getBubbleColor(q)}">${unit.name}</div>
+    <div class="dp-quad">${QUAD_LABELS[q]}</div>
+    <div class="dp-row"><span class="dp-label">Revenue</span><span class="dp-val">$${Math.round(unit.revenue)}M</span></div>
+    <div class="dp-row"><span class="dp-label">Growth</span><span class="dp-val">${unit.growth.toFixed(1)}%</span></div>
+    <div class="dp-row"><span class="dp-label">Rel. share</span><span class="dp-val">${unit.share.toFixed(2)}x</span></div>
+    <div class="dp-rec rec-${q}">${RECOMMENDATIONS[q]}</div>
+  `;
+
+  let left = bRect.right - wRect.left + 12;
+  let top = bRect.top - wRect.top;
+  if(left + 240 > wRect.width) left = bRect.left - wRect.left - 240;
+  if(top + 200 > wRect.height) top = wRect.height - 220;
+  if(top < 0) top = 10;
+
+  panel.style.left = left + 'px';
+  panel.style.top = top + 'px';
+  container.appendChild(panel);
+  activeDetail = panel;
+}
+
+function closeDetail() {
+  const c = document.getElementById('detailContainer');
+  c.innerHTML = '';
+  activeDetail = null;
+}
+
+function renderList() {
+  const list = document.getElementById('buList');
+  if(!units.length) {
+    list.innerHTML = '<div style="font-size:12px;color:var(--periwinkle);text-align:center;padding:16px;">No units yet. Add one above or load the sample.</div>';
+    return;
+  }
+  list.innerHTML = units.map(u => {
+    const q = getQuadrant(u.growth, u.share);
+    return `<div class="bu-item">
+      <span class="bu-dot" style="background:${getBubbleColor(q)}"></span>
+      <span class="bu-name">${u.name}</span>
+      <span class="bu-meta">$${Math.round(u.revenue)}M · ${u.growth.toFixed(1)}%</span>
+      <button class="bu-remove" onclick="removeBU(${u.id})">×</button>
+    </div>`;
+  }).join('');
+}
+
+function addBU() {
+  const nameInput = document.getElementById('buName');
+  const revInput = document.getElementById('buRevenue');
+  const growthInput = document.getElementById('buGrowth');
+  const shareInput = document.getElementById('buShare');
+
+  const name = nameInput.value.trim();
+  const revenue = parseFloat(revInput.value);
+  const growth = parseFloat(growthInput.value);
+  const share = parseFloat(shareInput.value);
+
+  if(!name) { nameInput.focus(); return; }
+  if(isNaN(revenue) || revenue <= 0) { revInput.focus(); return; }
+  if(isNaN(growth)) { growthInput.focus(); return; }
+  if(isNaN(share) || share <= 0) { shareInput.focus(); return; }
+
+  units.push({id: ++idCounter, name, revenue, growth, share});
+  nameInput.value = '';
+  revInput.value = '';
+  growthInput.value = '';
+  shareInput.value = '';
+  nameInput.focus();
+  closeDetail();
+  renderBubbles();
+}
+
+function removeBU(id) {
+  units = units.filter(u => u.id !== id);
+  closeDetail();
+  renderBubbles();
+}
+
+function loadSample() {
+  units = [];
+  SAMPLE.forEach(s => units.push({...s, id: ++idCounter}));
+  closeDetail();
+  renderBubbles();
+}
+
+function clearAll() {
+  units = [];
+  idCounter = 0;
+  closeDetail();
+  renderBubbles();
+}
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter') {
+    const active = document.activeElement;
+    if(active && active.closest('.panel')) addBU();
+  }
+});
+
+loadSample();
+</script>
+</body>
+</html>
